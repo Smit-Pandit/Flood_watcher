@@ -2,6 +2,9 @@
 
 An interactive geospatial web dashboard and FastAPI inference backend for satellite-based flood extent mapping and population exposure estimation, powered by **IBM-NASA Prithvi-EO-2.0** (`ibm-nasa-geospatial/Prithvi-EO-2.0-300M-TL-Sen1Floods11`).
 
+![FloodWatch Dashboard Preview](assets/dashboard-preview.png)
+*FloodWatch dashboard showing an auto-geolocated GeoTIFF flood extent overlay, demographic impact metrics, and live run log.*
+
 ---
 
 ## Project Structure
@@ -30,6 +33,8 @@ Flood_watcher/
 │   ├── requirements.txt         # Python dependencies
 │   └── README.md                # Backend setup and API reference
 ├── assets/                      # Static assets & sample documentation
+│   ├── dashboard-preview.png    # Dashboard preview screenshot
+│   └── README.md
 ├── Spain_7370579_S1Hand.tif     # Sample Sentinel-1 SAR GeoTIFF (2-band, EPSG:4326)
 ├── PROJECT_REPORT.md            # Technical project report
 └── LICENSE                      # Apache-2.0 License
