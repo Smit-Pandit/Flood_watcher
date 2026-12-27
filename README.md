@@ -1,111 +1,116 @@
-# FloodWatch — AI Satellite Flood Extent Monitor
+# FloodWatch — AI Satellite Flood Extent & Exposure Monitor
 
-A high-performance interactive monitoring dashboard for satellite-based flood extent detection and surface water analysis (Sentinel-1 SAR / Sentinel-2 Optical).
-
----
-
-## 📁 Project Structure
-
-The project has been organized into modular folders separating presentation structure, styling, interactive logic, assets, and documentation:
-
-```
-AI-disaster_detector/
-├── index.html                      # Standard web entry point
-├── floodwatch_dashboard.html       # Direct dashboard HTML entry point
-│
-├── css/                            # Modular CSS stylesheets
-│   ├── main.css                    # Design tokens (:root), typography, contour background, scrollbars
-│   ├── layout.css                  # Sticky topbar, responsive 3-column layout grid, panel containers
-│   ├── components.css              # Form controls, toggle groups, sliders, upload zone, badges, stats cards, log
-│   └── map.css                     # Leaflet map container, custom image stage, compare slider, radar scan effect
-│
-├── js/                             # Modular JavaScript architecture
-│   ├── config.js                   # Preset monitoring regions (Assam, Bihar, Kerala), coordinates, baseline stats
-│   ├── map.js                      # Leaflet map initialization, Esri basemaps, coordinate tracker, polygon rendering
-│   ├── compare.js                  # Before / After split-screen slider with touch/mouse drag handlers & clip-path
-│   ├── upload.js                   # Custom satellite scene upload, preview reader, canvas mask segmentation blobs
-│   ├── inference.js                # Inference pipeline, radar scan animation, run log, HUD metrics, backend API stub
-│   └── app.js                      # Main application entry point & DOM event listener bindings
-│
-├── assets/                         # Static assets directory
-│   └── README.md                   # Guide for icons, sample GeoTIFFs, and overlays
-│
-└── README.md                       # Project documentation and architecture guide
-```
+An interactive geospatial web dashboard and FastAPI inference backend for satellite-based flood extent mapping and population exposure estimation, powered by **IBM-NASA Prithvi-EO-2.0** (`ibm-nasa-geospatial/Prithvi-EO-2.0-300M-TL-Sen1Floods11`).
 
 ---
 
-## 🚀 Getting Started
+## Project Structure
 
-### 1. Running Locally
-You can open `index.html` or `floodwatch_dashboard.html` directly in any modern web browser, or serve it using any static HTTP server:
+```
+Flood_watcher/
+├── index.html                   # Main dashboard UI (Leaflet map, controls, impact HUD)
+├── css/                         # Modular stylesheets
+│   ├── main.css                 # Theme tokens, typography, contour motif
+│   ├── layout.css               # Topbar and 3-column dashboard grid
+│   ├── components.css           # Controls, upload dropzone, metric cards, run log
+│   └── map.css                  # Leaflet map container, legend, scan overlay
+├── js/                          # Modular frontend application
+│   ├── config.js                # Preset basins (Assam, Bihar, Kerala) & app state
+│   ├── map.js                   # Leaflet map, Esri imagery, coordinate tracker, polygons
+│   ├── compare.js               # Before / after split-screen slider
+│   ├── upload.js                # GeoTIFF / JPG upload, EXIF GPS parser, map overlay
+│   ├── inference.js             # Backend API integration, HUD updates, offline fallback
+│   └── app.js                   # Event bindings and initialization
+├── backend/                     # FastAPI + TerraTorch geospatial backend
+│   ├── main.py                  # FastAPI app (/health, /api/regions, /api/predict, /api/predict/upload)
+│   ├── model.py                 # Prithvi-EO-2.0-300M-TL-Sen1Floods11 loader & fallback heuristics
+│   ├── geo_utils.py             # GeoTIFF CRS reprojection, EXIF GPS, GeoJSON & impact metrics
+│   ├── config.py                # Model paths, Hugging Face repo ID, preset basin metadata
+│   ├── download_model.py        # Downloads weights, config & sample GeoTIFFs from Hugging Face
+│   ├── requirements.txt         # Python dependencies
+│   └── README.md                # Backend setup and API reference
+├── assets/                      # Static assets & sample documentation
+├── Spain_7370579_S1Hand.tif     # Sample Sentinel-1 SAR GeoTIFF (2-band, EPSG:4326)
+├── PROJECT_REPORT.md            # Technical project report
+└── LICENSE                      # Apache-2.0 License
+```
 
-#### Using Python:
+---
+
+## Features
+
+1. **Prithvi-EO-2.0 Flood Segmentation (Sentinel-2 GeoTIFFs):**
+   - Runs IBM-NASA's fine-tuned `Prithvi-EO-2.0-300M-TL-Sen1Floods11` UperNet model via `terratorch` and PyTorch (CUDA or CPU) on 6-, 12-, or 13-band Sentinel-2 GeoTIFFs with tiled `512x512` inference.
+2. **Automatic Geolocation & WGS84 GeoJSON Export:**
+   - Extracts bounds from GeoTIFF geotransforms (`rasterio` + CRS reprojection to EPSG:4326), falls back to JPEG EXIF GPS tags or map center coordinates, and vectorizes water masks into WGS84 GeoJSON polygons.
+3. **Interactive Satellite Basemap & Monitoring Sites:**
+   - Esri World Imagery + boundaries/labels with live cursor Lat/Lon tracking and presets for **Assam (Brahmaputra Basin)**, **Bihar (Kosi River)**, and **Kerala (Periyar Basin)**.
+4. **Demographic Exposure Estimation:**
+   - Computes flooded area ($\text{km}^2$), severity tier, model confidence, estimated population exposed, evacuation priority, and settlement count with an adjustable settlement density slider.
+5. **Transparent Fallbacks:**
+   - Clearly labels inference provenance in the API response and UI run log (`Prithvi-EO-2.0-300M-TL-Sen1Floods11`, Sentinel-1 low-backscatter candidate heuristic, reference mask identification, or demonstration spatial fallback).
+
+---
+
+## Getting Started
+
+### 1. Create Virtual Environment & Install Dependencies
+Python 3.11–3.13 is recommended.
+
 ```bash
-# Python 3
+# From the repository root
+python -m venv .venv
+
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+
+# Linux / macOS
+source .venv/bin/activate
+```
+
+Install PyTorch (with CUDA if using an NVIDIA GPU, e.g. CUDA 12.8) and project dependencies:
+
+```bash
+# Optional CUDA PyTorch (recommended for GPU inference)
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+
+# Install backend + TerraTorch dependencies
+pip install -r backend/requirements.txt
+```
+
+### 2. Download Model Weights from Hugging Face
+Download the official fine-tuned `ibm-nasa-geospatial/Prithvi-EO-2.0-300M-TL-Sen1Floods11` checkpoint (~1.28 GB), `config.yaml`, and official example Sentinel-2 GeoTIFFs:
+
+```bash
+python backend/download_model.py
+```
+
+Files are saved to `backend/models/prithvi_2_0_sen1floods11/` (git-ignored).
+
+### 3. Start Backend & Frontend Servers
+
+Start the FastAPI backend (port `8000`):
+
+```bash
+uvicorn backend.main:app --host 0.0.0.0 --port 8000
+```
+
+In a second terminal, serve the frontend static files (port `8080`):
+
+```bash
 python -m http.server 8080
 ```
-Then navigate to `http://localhost:8080` in your browser.
 
-#### Using Node / npx:
-```bash
-npx serve .
-```
+Open **http://localhost:8080** in your browser (API docs at **http://localhost:8000/docs**).
 
 ---
 
-## 🛰️ Features
+## Testing with Sample GeoTIFFs
 
-1. **Interactive Satellite Basemap**:
-   - High-resolution Esri World Imagery with overlaid administrative boundaries and place labels.
-   - Live latitude & longitude coordinate tracking HUD on hover.
-
-2. **Preset Monitoring Sites**:
-   - **Assam** — Brahmaputra Basin
-   - **Bihar** — Kosi River
-   - **Kerala** — Periyar Basin
-
-3. **Inference & Water Segmentation**:
-   - Trigger flood extent segmentation with animated radar sweep scan line.
-   - Dynamic flood polygon overlay with adjustable mask opacity.
-   - Metric cards: Flooded area ($km^2$), estimated population exposed, severity badge (Severe / Moderate / Low), model confidence gauge.
-   - Timestamped run history log.
-
-4. **Before / After Split-Screen Comparison**:
-   - Drag-to-compare interactive slider overlaying detected flood extents against baseline dry-land satellite imagery.
-
-5. **Custom Scene AOI Upload**:
-   - Drag & drop custom satellite imagery (`.jpg` or `.tif`).
-   - Dynamic canvas segmentation mask generation.
+After running `python backend/download_model.py`, upload any of the official Sentinel-2 GeoTIFFs from `backend/models/prithvi_2_0_sen1floods11/examples/` (`India_900498_S2Hand.tif`, `Spain_7370579_S2Hand.tif`, `USA_430764_S2Hand.tif`) in the dashboard to run full Prithvi-EO-2.0 inference and auto-zoom to the scene's coordinates.
 
 ---
 
-## 🔌 Connecting to a FastAPI / PyTorch Backend
+## License
 
-To connect the frontend to a live deep learning backend (e.g., U-Net / SegFormer trained on Sentinel-1 SAR imagery), edit [`js/inference.js`](file:///d:/Projects/AI-disaster_detector/js/inference.js#L42):
-
-```javascript
-async function runInference(regionKey) {
-  const response = await fetch('http://localhost:8000/predict', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      region: regionKey,
-      date: document.getElementById('dateInput').value,
-      source: AppState.currentSource, // 'sar' | 'optical'
-      mode: AppState.currentMode      // 'single' | 'change'
-    })
-  });
-  
-  const data = await response.json();
-  // Expected response format:
-  // {
-  //   "area": 1842,
-  //   "pop": "6.1L",
-  //   "severity": "severe",
-  //   "confidence": 91,
-  //   "polygon": [[26.35, 92.55], ...] // GeoJSON or polygon coordinates
-  // }
-  return data;
-}
-```
+Licensed under the [Apache License 2.0](LICENSE).

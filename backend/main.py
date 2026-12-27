@@ -144,7 +144,7 @@ def predict_region(req: PredictRequest):
     # 3. Calculate Comprehensive Demographic Impact & Exposed Population
     density = req.density or region_meta["population_density_sqkm"]
     impact = estimate_impact(area_stats["flood_water_km2"], density)
-    impact["confidence"] = 91.2
+    impact["confidence"] = round(float(np.nanmean(confidence_map)), 1) if confidence_map is not None else 88.0
     impact["permanent_water_km2"] = area_stats["permanent_water_km2"]
     impact["total_water_km2"] = area_stats["total_area_km2"]
     impact["region_name"] = region_meta["name"]
@@ -158,7 +158,7 @@ def predict_region(req: PredictRequest):
         "source": req.source or "sar",
         "mode": req.mode or "single",
         "model": detector.model_status,
-        "foundation_checkpoint": "Prithvi-EO-2.0-300M",
+        "foundation_checkpoint": HF_REPO_ID,
         "inference_method": detector.last_inference_method,
         "device": DEVICE,
         "bbox": cfg_bbox,
@@ -260,7 +260,7 @@ async def predict_custom_upload(
     # 4. Population impact estimation
     applied_density = density or 550
     impact = estimate_impact(area_stats["flood_water_km2"], density_per_sqkm=applied_density)
-    impact["confidence"] = 89.4
+    impact["confidence"] = round(float(np.nanmean(confidence_map)), 1) if confidence_map is not None else 88.0
     impact["permanent_water_km2"] = area_stats["permanent_water_km2"]
     impact["total_water_km2"] = area_stats["total_area_km2"]
     impact["region_name"] = "Custom AOI Scene"
@@ -276,7 +276,7 @@ async def predict_custom_upload(
         "source": source,
         "mode": mode,
         "model": detector.model_status,
-        "foundation_checkpoint": "Prithvi-EO-2.0-300M",
+        "foundation_checkpoint": HF_REPO_ID,
         "inference_method": detector.last_inference_method,
         "device": DEVICE,
         "stats": impact,

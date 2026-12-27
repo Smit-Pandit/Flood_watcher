@@ -1,110 +1,74 @@
-# FloodWatch AI Backend — Prithvi 2.0 Engine
+# FloodWatch AI Backend — Prithvi-EO-2.0 Engine
 
-FastAPI backend powered by the **NASA-IBM Prithvi 2.0** Earth Observation foundation model (`ibm-nasa-geospatial/Prithvi-EO-2.0-300M`), generating real vector GeoJSON polygon masks with high-precision latitude/longitude coordinates.
-
-> Important: the bundled Prithvi file is a **pretrained foundation checkpoint**, not a flood-segmentation checkpoint. The backend therefore uses a live Sentinel-2 NDWI/MNDWI classifier for optical requests and labels other fallback modes explicitly. Configure a compatible, flood-finetuned model before claiming Prithvi segmentation results.
+FastAPI backend powered by the **IBM-NASA Prithvi-EO-2.0** Sen1Floods11 segmentation model (`ibm-nasa-geospatial/Prithvi-EO-2.0-300M-TL-Sen1Floods11`), generating WGS84 GeoJSON flood polygons and demographic exposure estimates.
 
 ---
 
-## 🛠️ Setup & Installation
+## Setup & Installation
 
 ### 1. Create Virtual Environment
 ```bash
 # From project root
 python -m venv .venv
 
-# Activate on Windows PowerShell:
+# Windows PowerShell
 .venv\Scripts\Activate.ps1
 
-# Activate on Linux/macOS:
+# Linux / macOS
 source .venv/bin/activate
 ```
 
 ### 2. Install Dependencies
 ```bash
+# Install CUDA PyTorch first if you have an NVIDIA GPU (optional)
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+
+# Install FastAPI, geospatial libs, and TerraTorch
 pip install -r backend/requirements.txt
 ```
 
-### 3. Download NASA-IBM Prithvi 2.0 Foundation Model
+### 3. Download Prithvi-EO-2.0 Sen1Floods11 Weights
 ```bash
 python backend/download_model.py
 ```
-This fetches the Prithvi 2.0 Vision Transformer (ViT) checkpoint and config files into `backend/models/prithvi_2_0/`.
+This downloads `Prithvi-EO-V2-300M-TL-Sen1Floods11.pt` (~1.28 GB), `config.yaml`, and example Sentinel-2 GeoTIFFs into `backend/models/prithvi_2_0_sen1floods11/`.
 
 ---
 
-## 🚀 Running the FastAPI Server
+## Running the FastAPI Server
 
 ```bash
-uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
-- **Interactive API Docs (Swagger UI):** [http://localhost:8000/docs](http://localhost:8000/docs)
-- **Health Endpoint:** [http://localhost:8000/health](http://localhost:8000/health)
+- **Swagger UI:** http://localhost:8000/docs
+- **Health Check:** http://localhost:8000/health
 
 ---
 
-## 📡 API Endpoints
+## API Endpoints
 
-### 1. `GET /api/regions`
-Returns all preset monitoring sites (Assam, Bihar, Kerala) with exact geographic bounding boxes $[min\_lat, min\_lon, max\_lat, max\_lon]$.
+### `GET /health`
+Returns server health, device (`cuda` or `cpu`), and whether `Prithvi-EO-2.0-300M-TL-Sen1Floods11` weights are loaded.
 
-### 2. `POST /api/predict`
-Runs Prithvi 2.0 flood segmentation inference on a preset region.
+### `GET /api/regions`
+Returns preset monitoring basins (`assam`, `bihar`, `kerala`) with `[min_lat, min_lon, max_lat, max_lon]` bounding boxes and default population density.
 
-**Request Payload:**
+### `POST /api/predict`
+Runs inference or demonstration fallback on a preset monitoring region.
+
 ```json
 {
   "region": "assam",
   "date": "2026-08-14",
   "source": "sar",
-  "mode": "single"
-}
-```
-
-**Response Payload:**
-```json
-{
-  "success": true,
-  "region": "Assam — Brahmaputra Basin",
-  "date": "2026-08-14",
-  "source": "sar",
   "mode": "single",
-  "model": "Prithvi-EO-2.0-300M",
-  "device": "cuda",
-  "stats": {
-    "area_km2": 1842.5,
-    "population_exposed": "6.1L",
-    "severity": "severe",
-    "confidence": 91.4
-  },
-  "geojson": {
-    "type": "FeatureCollection",
-    "bbox": [25.8, 92.3, 26.65, 93.3],
-    "features": [
-      {
-        "type": "Feature",
-        "id": "assam_flood_poly_1",
-        "properties": {
-          "id": "flood_polygon_1",
-          "water_type": "surface_flood_water",
-          "sensor": "Sentinel-1 SAR / Prithvi-EO-2.0",
-          "area_km2": 1842.5,
-          "confidence_score": 91.4
-        },
-        "geometry": {
-          "type": "Polygon",
-          "coordinates": [
-            [ [92.55, 26.35], [92.85, 26.42], [93.15, 26.30], [93.05, 26.05], [92.55, 26.35] ]
-          ]
-        }
-      }
-    ]
-  },
-  "timestamp": "2026-08-20T02:37:00.000000",
-  "inference_time_ms": 42.8
+  "density": 398
 }
 ```
 
-### 3. `POST /api/predict/upload`
-Accepts multipart file upload (`.tif`, `.jpg`), runs segmentation inference on custom AOI scene, and returns GeoJSON features and calculated statistics.
+### `POST /api/predict/upload`
+Accepts multipart file uploads (`.tif`, `.tiff`, `.jpg`, `.jpeg`; `.png` is disabled):
+- **6-, 12-, or 13-band Sentinel-2 GeoTIFFs:** Runs tiled `512x512` `Prithvi-EO-2.0-300M-TL-Sen1Floods11` inference on bands `[BLUE, GREEN, RED, NIR_NARROW, SWIR_1, SWIR_2]`.
+- **2-band Sentinel-1 SAR GeoTIFFs / JPGs / Reference Masks:** Runs labelled fallback heuristics or reference mask parsing.
+- **Geolocation priority:** GeoTIFF CRS reprojection (`EPSG:4326`) > EXIF GPS > user/map coordinates > regional default.

@@ -9,13 +9,13 @@ from pathlib import Path
 
 # Paths
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_DIR = BASE_DIR / "models" / "prithvi_2_0"
+MODEL_DIR = BASE_DIR / "models" / "prithvi_2_0_sen1floods11"
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
-# HuggingFace Model Configuration for NASA-IBM Prithvi 2.0
-HF_REPO_ID = os.getenv("PRITHVI_HF_REPO", "ibm-nasa-geospatial/Prithvi-EO-2.0-300M")
-MODEL_CHECKPOINT_FILE = os.getenv("PRITHVI_CHECKPOINT", "Prithvi_EO_V2_300M.pt")
-MODEL_CONFIG_FILE = os.getenv("PRITHVI_CONFIG", "config.json")
+# HuggingFace Model Configuration for IBM-NASA Prithvi 2.0 Sen1Floods11
+HF_REPO_ID = os.getenv("PRITHVI_HF_REPO", "ibm-nasa-geospatial/Prithvi-EO-2.0-300M-TL-Sen1Floods11")
+MODEL_CHECKPOINT_FILE = os.getenv("PRITHVI_CHECKPOINT", "Prithvi-EO-V2-300M-TL-Sen1Floods11.pt")
+MODEL_CONFIG_FILE = os.getenv("PRITHVI_CONFIG", "config.yaml")
 
 # Device configuration. The live optical classifier does not require PyTorch;
 # keep startup working until a compatible, flood-finetuned model is installed.
