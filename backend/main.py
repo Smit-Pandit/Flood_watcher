@@ -183,7 +183,7 @@ async def predict_custom_upload(
     mode: str = Form("single")
 ):
     """
-    Processes custom user-uploaded satellite scenes (GeoTIFF / PNG / JPG):
+    Processes custom user-uploaded satellite scenes (GeoTIFF / JPG):
     1. Extracts or calculates true latitude & longitude bounding box.
     2. Runs Prithvi 2.0 multi-class classification.
     3. Calculates detailed population exposure and evacuation statistics.
@@ -193,6 +193,11 @@ async def predict_custom_upload(
 
     file_bytes = await file.read()
     filename_lower = (file.filename or "").lower()
+    if filename_lower.endswith(".png"):
+        raise HTTPException(
+            status_code=400,
+            detail="PNG uploads are not supported. Upload a GeoTIFF (.tif/.tiff) or JPG scene."
+        )
     is_geotiff = filename_lower.endswith((".tif", ".tiff", ".geotiff"))
     pil_image = None
     img_arr = None

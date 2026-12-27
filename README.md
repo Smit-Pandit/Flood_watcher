@@ -75,7 +75,7 @@ npx serve .
    - Drag-to-compare interactive slider overlaying detected flood extents against baseline dry-land satellite imagery.
 
 5. **Custom Scene AOI Upload**:
-   - Drag & drop custom satellite imagery (`.png`, `.jpg`, or `.tif`).
+   - Drag & drop custom satellite imagery (`.jpg` or `.tif`).
    - Dynamic canvas segmentation mask generation.
 
 ---

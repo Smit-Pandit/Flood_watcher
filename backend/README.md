@@ -107,4 +107,4 @@ Runs Prithvi 2.0 flood segmentation inference on a preset region.
 ```
 
 ### 3. `POST /api/predict/upload`
-Accepts multipart file upload (`.tif`, `.png`, `.jpg`), runs segmentation inference on custom AOI scene, and returns GeoJSON features and calculated statistics.
+Accepts multipart file upload (`.tif`, `.jpg`), runs segmentation inference on custom AOI scene, and returns GeoJSON features and calculated statistics.

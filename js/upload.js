@@ -166,7 +166,7 @@ function clearUpload() {
   if (content) {
     content.innerHTML = `
       Drop recent satellite scene / upload image<br />to classify water & calculate population impact
-      <div style="margin-top:6px; color:var(--text-faint); font-size:10.5px;">GeoTIFF, PNG, JPG (Auto-Geolocated)</div>
+      <div style="margin-top:6px; color:var(--text-faint); font-size:10.5px;">GeoTIFF, JPG (Auto-Geolocated)</div>
     `;
   }
 
@@ -293,7 +293,7 @@ async function handleFileSelect(file) {
     AppState.customLon = center.lng;
   }
 
-  const isPreviewable = /\.(png|jpe?g)$/i.test(file.name);
+  const isPreviewable = /\.jpe?g$/i.test(file.name);
 
   if (isPreviewable) {
     const reader = new FileReader();
